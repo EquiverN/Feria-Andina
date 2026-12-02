@@ -1,0 +1,39 @@
+:global(body) {
+  margin: 0;
+  color: #24332b;
+  background: #f7f3ea;
+  font-family: system-ui, sans-serif;
+  line-height: 1.55;
+}
+
+.contenedor {
+  width: min(72rem, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+
+.cabecera {
+  padding-block: 1.25rem;
+  color: #fff8eb;
+  background: #243e32;
+  border-bottom: 3px solid #af663e;
+  font-family: Georgia, serif;
+  font-size: 1.3rem;
+}
+
+.contenido {
+  padding-block: clamp(2.5rem, 7vw, 5rem);
+}
+
+.contenido h1 {
+  margin: 0 0 1.25rem;
+  font-family: Georgia, serif;
+  font-size: clamp(2.1rem, 5vw, 3.75rem);
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+.aviso {
+  max-width: 46rem;
+  margin: 0;
+  color: #435447;
+}
