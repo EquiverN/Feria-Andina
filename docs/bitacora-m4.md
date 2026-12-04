@@ -129,3 +129,21 @@ Antes y después del cambio, Vitest aprobó 68 pruebas de API, incluidas 7 con P
 | `confirmar-pedido.ts` toma `PoolConsultaPostgres` del módulo de catálogo | Postergado porque mover ese tipo también afecta al catálogo y a la app. Separarlo en otro cambio permite verificar esa compatibilidad por su cuenta. |
 
 Antes y después del segundo refactor pasaron los 79 tests sin omisiones. La API aprobó 68, incluidos 7 con PostgreSQL real, y la web aprobó 11. TypeScript pasó en ambos componentes en las dos verificaciones. El diff de código se limita a la función privada y sus dos usos. [Comparación de precios](../api/confirmar-pedido.ts#L66)
+
+## Paso 3 · Revisión del PR del Módulo 3
+
+La revisión se hizo sobre el diff original de `feature/catalogo-m3` (`222bc3a`) contra su base `main` (`e9031a9`), con el `AGENTS.md` de ese PR. [PR #1 de Feria Andina](https://github.com/EquiverN/Feria-Andina/pull/1)
+
+### Observaciones y veredictos
+
+1. **Correcto.** El total y los productos de la página pueden quedar desincronizados. El conteo y la selección se ejecutan en consultas separadas. Si otro proceso cambia el catálogo entre ambas, la respuesta puede incluir productos que el total todavía no cuenta. [api/get-productos.ts, líneas 119–130](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.ts#L119-L130)
+2. **Correcto.** Un error en la segunda página impide volver a la anterior. Cuando la carga queda en estado de error, ambos botones de paginación se deshabilitan. Si el error persiste, la navegación queda limitada a reintentar la página que falla. [web/src/catalogo/Catalogo.tsx, líneas 66–81](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/web/src/catalogo/Catalogo.tsx#L66-L81)
+3. **Discutible.** La falta de tiempos de espera explícitos en la conexión y las consultas a PostgreSQL representa un riesgo de disponibilidad. Una operación pendiente puede dejar el catálogo cargando. Antes de proponer un cambio, queda por definir una política de tiempos de espera para el proyecto. [api/servidor.ts, línea 4](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/servidor.ts#L4) · [api/get-productos.ts, línea 105](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.ts#L105)
+4. **Correcto.** La web debería verificar que la página recibida coincida con la solicitada. Hoy valida que el número de página sea un entero positivo, por lo que puede mostrar productos de la página 1 bajo el rótulo de la página 2 si recibe una respuesta desfasada. [web/src/catalogo/catalogoSlice.ts, líneas 44–50](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/web/src/catalogo/catalogoSlice.ts#L44-L50) · [Consumo de la respuesta, líneas 76–79](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/web/src/catalogo/catalogoSlice.ts#L76-L79)
+5. **Correcto.** Las pruebas con un pool simulado verifican las consultas enviadas y las respuestas HTTP. Queda por comprobar en PostgreSQL real que esas consultas filtren por cooperativa y por producto activo, mantengan el orden y devuelvan las páginas esperadas. [api/get-productos.test.mjs, líneas 15–31](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.test.mjs#L15-L31)
+
+### Observación personal
+
+El test de paginación inválida solo prueba `pagina=0`. Conviene agregar casos parametrizados con un negativo (`-1`), un decimal (`1.5`) y un valor de texto (`texto`). Cada caso debería devolver `400 DATOS_INVALIDOS` para `pagina` y verificar que no se hizo ninguna consulta a la base de datos. Esto ayuda a detectar regresiones en la validación. [api/get-productos.test.mjs, líneas 89–100](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.test.mjs#L89-L100)
+
+La observación se identificó durante la revisión asistida y fue validada por el autor del PR.
