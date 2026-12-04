@@ -68,13 +68,15 @@ OpenAPI 3.1.1 con el conjunto de reglas `spec`. [Contrato OpenAPI](openapi.yaml)
 
 ## SemVer y changelog
 
-El clon no tiene tags. El historial y los manifiestos declaran `0.1.0` en
-API y `1.0.0` en web. Esos números son metadatos de los paquetes. La versión
-candidata para un lanzamiento de mantenimiento basado en el paquete API es
-`0.1.1`, por las correcciones de instalación y verificación sin cambios
-del contrato público. El changelog conserva los cambios en `[Unreleased]`
-hasta que exista un lanzamiento. Los manifiestos conservan sus versiones.
-[Changelog](../CHANGELOG.md). [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). [SemVer](https://semver.org/spec/v2.0.0.html).
+La candidata de mantenimiento del paquete API es `0.1.1`, tomando como
+base su versión declarada `0.1.0` en el Módulo 4. El Módulo 5 corrige la
+documentación de instalación y automatiza verificaciones, con el contrato
+público y la lógica de negocio de esa base conservados. El incremento
+patch describe ese alcance de mantenimiento. Los cambios heredados de M3
+y M4 en el PR se revisan por separado al decidir una versión conjunta del
+proyecto. El frontend declara `1.0.0`. El repositorio carece de tags y
+releases, por lo que la candidata sigue en `[Unreleased]`.
+[Changelog](../CHANGELOG.md). [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## Automatizaciones y revisión
 
@@ -118,5 +120,7 @@ obligatorios deshabilitados. La consulta de reglas activas para la rama
 devolvió una lista vacía. Dejé intacta la configuración del repositorio.
 [Estado de main](https://api.github.com/repos/EquiverN/Feria-Andina/branches/main). [Reglas activas](https://api.github.com/repos/EquiverN/Feria-Andina/rules/branches/main).
 
-La verificación posterior a esta actualización queda visible en los
+La verificación posterior a la publicación de evidencia terminó en verde en la [corrida 47410302408](https://github.com/EquiverN/Feria-Andina/actions/runs/47410302408), con 70 tests de API y 11 de frontend. Las verificaciones posteriores quedan visibles en los
 [checks del PR #2](https://github.com/EquiverN/Feria-Andina/pull/2/checks).
+
+La revisión de entrega confirmó HTTP 200 en los enlaces del repositorio, rama, PR, corridas roja y verde, CI posterior y bitácora publicada. Se actualizó la descripción del PR y su copia local con los resultados observados. La revisión del PR en borrador y la decisión de protección de main quedan a cargo del equipo.
