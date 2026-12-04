@@ -155,3 +155,35 @@ La prueba de regresión ejecuta `npm start` en un puerto de prueba y consulta la
 La corrección declara `estado`, `codigo` y `detalles` como campos y los asigna explícitamente después de `super(mensaje)`. La prueba aislada pasó con el mismo comando de arranque. La ruta de pedidos respondió `401 AUTENTICACION_REQUERIDA` sin sesión. [Constructor corregido](../api/confirmar-pedido.ts#L50)
 
 La suite completa aprobó 69 pruebas de API, incluidas 7 con PostgreSQL real y la nueva de arranque, y 11 de web. Pasaron las 79 pruebas existentes y la regresión nueva, sin omisiones. `npm.cmd run typecheck` pasó en API y web. La API también pasó el chequeo adicional con `--erasableSyntaxOnly`.
+
+## Paso 4 · Tiempos de espera de PostgreSQL y revisión de seguridad
+
+### Diagnóstico de seguridad
+
+El 4 de diciembre de 2026, `npm audit --json --package-lock-only` terminó con código `0` en API y web. El registro de npm informó cero vulnerabilidades conocidas en cada componente, con cero en todas las gravedades. Esta comprobación corresponde a las dependencias registradas en los archivos de bloqueo y a OWASP A03:2025. [OWASP Top 10:2025](https://top10.owasp.org/2025/)
+
+La búsqueda de secretos examinó los archivos locales y los 21 commits alcanzables desde las referencias y el reflog en el diagnóstico original (`10cb541`). No encontró archivos `.env` ni credenciales reales. La única coincidencia que requirió revisión era un identificador de idempotencia de una prueba. La comprobación de Git confirmó que los patrones de exclusión se aplican en la raíz, la API y la web. La credencial de PostgreSQL de prueba se conserva cifrada con DPAPI fuera del repositorio. [Reglas de Git](../.gitignore#L2) · [Prueba con identificador de idempotencia](../api/post-pedidos.test.mjs#L9)
+
+| Hallazgo | Gravedad y categoría | Resultado |
+| --- | --- | --- |
+| El pool y las sentencias podían esperar sin un límite explícito. | Media · A10:2025 | Corregido en el arranque de la API y comprobado con PostgreSQL real. |
+| El constructor de `RechazoPedido` impedía iniciar la API. | Alta · A10:2025 | Corregido en `8b76700`. La prueba de arranque sigue pasando. |
+| El catálogo devuelve un `500` genérico sin registrar el fallo de la consulta. | Media · A09:2025 | Pendiente. Si PostgreSQL falla, la API protege los detalles frente al cliente, pero falta un evento que permita diagnosticar el incidente. [Manejo del error](../api/get-productos.ts#L144) |
+| El conteo y la página del catálogo se consultan por separado. | Baja · A06:2025 | Pendiente. Un cambio entre consultas puede producir un total que no coincide con los productos recibidos. [Consultas del catálogo](../api/get-productos.ts#L119) |
+| Falta conectar el proveedor de autenticación de producción. | Pendiente de integración · A07:2025 | La aplicación rechaza la confirmación con `401` sin autenticación. Los tests inyectan una identidad solo en su entorno. [Control de acceso](../api/post-pedidos.ts#L19) |
+
+Las pruebas existentes verifican que un rol no autorizado recibe `403` sin acceder a datos, que se revierten los pedidos con productos de otra cooperativa y que las entradas inválidas se rechazan antes de consultar. La revisión comprobó que las consultas de catálogo y pedidos enlazan los valores del usuario como parámetros. [Pruebas de la ruta](../api/post-pedidos.test.mjs) · [Pruebas con PostgreSQL](../api/post-pedidos.postgres.test.mjs)
+
+### Corrección y evidencia de regresión
+
+El pool configura `connectionTimeoutMillis` con `PG_CONNECTION_TIMEOUT_MS` y `statement_timeout` con `PG_STATEMENT_TIMEOUT_MS`. El primero usa **2.000 ms** por defecto para acotar la espera por una conexión del pool o el establecimiento de una conexión nueva con una base cercana. El segundo usa **5.000 ms** por defecto por sentencia, con margen para la paginación, las escrituras y esperas breves por bloqueos. Ambos aceptan enteros positivos en milisegundos. Son plazos para operaciones individuales y una transacción puede ejecutar varias sentencias. [Configuración del servidor](../api/servidor.ts#L4) · [OWASP A10:2025](https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/) · [Configuración del pool](https://node-postgres.com/apis/pool) · [Configuración del cliente](https://node-postgres.com/apis/client#new-client)
+
+La regresión usa Supertest, el pool del servidor y PostgreSQL 18.7 en un esquema aislado de la base local de pruebas. La consulta de cooperativa tarda al menos 650 ms en ese esquema y el límite solicitado es 150 ms. El esquema se elimina al terminar. [Prueba de regresión](../api/tiempos-postgres.test.mjs)
+
+| Corrida | Resultado observado |
+| --- | --- |
+| Antes de corregir · `npm.cmd test -- tiempos-postgres.test.mjs --reporter=verbose` | 1 prueba falló, código de salida `1`. La API devolvió `200` en **675 ms** y la prueba esperaba `500`. |
+| Después · mismo comando y misma base | 1 prueba aprobada, código de salida `0`. PostgreSQL canceló la sentencia con `57014`. La respuesta HTTP fue `500 ERROR_INTERNO` con el mensaje genérico del catálogo, sin detalles de PostgreSQL. El pool quedó sin solicitudes en espera y todas sus conexiones restantes estaban ociosas. Al quitar la demora de la consulta, la solicitud siguiente respondió `200` con una página vacía. El test también comprobó `150ms` en la sesión de PostgreSQL y `1200` ms como límite de conexión del pool de prueba. |
+| Suite completa · `npm.cmd test -- --reporter=verbose` | **81 aprobadas** sin omisiones. API aprobó 70, incluidas 8 con PostgreSQL real y el arranque por `npm start`. Web aprobó 11. |
+| Integración de pedidos con `statement_timeout=5000` en la conexión de prueba | **7 aprobadas**. Se comprobaron los datos persistidos, los descuentos de stock, la reversión, la disputa por la última unidad y el reintento idempotente. |
+| TypeScript | `npm.cmd run typecheck` pasó en API y web. La API también pasó `npm.cmd run typecheck -- --erasableSyntaxOnly`. |
