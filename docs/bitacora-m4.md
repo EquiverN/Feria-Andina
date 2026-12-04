@@ -112,3 +112,9 @@ API y web usaban Vitest `5.1.2`. Se agregó `@vitest/coverage-v8` `5.1.2` como �
 Las corridas con cobertura aprobaron 68 pruebas en API, incluidas las 7 de PostgreSQL real, y 11 en web. No hubo omisiones y `npm.cmd run typecheck` terminó sin errores en los dos componentes.
 
 La API cubre la confirmación, el control de stock y las reversiones habituales. Quedan huecos en el arranque del servidor y en fallas excepcionales de la transacción. En web, el cálculo del carrito y la tarjeta alcanzaron cobertura completa, mientras que la carga, la paginación y el manejo de errores del catálogo todavía necesitan pruebas. [Evidencia por archivo y comandos](evidencias/cobertura-m4.md)
+
+## Paso 2 · Nombre de la consulta de pedidos
+
+`leerPedido` ocultaba los dos criterios de búsqueda que limitan un reintento a su comprador. Renombré la función privada a `leerPedidoPorCompradorYClave` y actualicé su única llamada. El diff de código contiene solo esas dos sustituciones. [Consulta de pedidos](../api/confirmar-pedido.ts#L88)
+
+Antes y después del cambio, Vitest aprobó 68 pruebas de API, incluidas 7 con PostgreSQL real, y 11 de web. Los 79 casos se ejecutaron sin omisiones y con los mismos tests. Tras el refactor, `npm.cmd run typecheck` terminó sin errores en ambos componentes.

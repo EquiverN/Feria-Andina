@@ -85,7 +85,7 @@ async function insertarCabecera(
   }
 }
 
-async function leerPedido(
+async function leerPedidoPorCompradorYClave(
   cliente: ClienteTransaccion,
   compradorId: string,
   claveConfirmacion: string,
@@ -199,7 +199,7 @@ export async function confirmarPedido(
     }
 
     // Tras un conflicto de inserción, esta consulta ve el pedido que confirmó la otra transacción.
-    const pedido = await leerPedido(cliente, compradorId, solicitud.clave_confirmacion);
+    const pedido = await leerPedidoPorCompradorYClave(cliente, compradorId, solicitud.clave_confirmacion);
     if (pedidoId === undefined && !coincideConPedido(pedido, solicitud)) {
       throw new RechazoPedido(
         409,
