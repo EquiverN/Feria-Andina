@@ -118,3 +118,14 @@ La API cubre la confirmación, el control de stock y las reversiones habituales.
 `leerPedido` ocultaba los dos criterios de búsqueda que limitan un reintento a su comprador. Renombré la función privada a `leerPedidoPorCompradorYClave` y actualicé su única llamada. El diff de código contiene solo esas dos sustituciones. [Consulta de pedidos](../api/confirmar-pedido.ts#L88)
 
 Antes y después del cambio, Vitest aprobó 68 pruebas de API, incluidas 7 con PostgreSQL real, y 11 de web. Los 79 casos se ejecutaron sin omisiones y con los mismos tests. Tras el refactor, `npm.cmd run typecheck` terminó sin errores en ambos componentes.
+
+## Paso 2 · Comparación de precios en pedidos
+
+| Problema identificado | Decisión y motivo |
+| --- | --- |
+| Nombre impreciso de `leerPedido` | Renombrada a `leerPedidoPorCompradorYClave` en `f1c1026`. El nombre explicita los dos filtros de la consulta que resuelve el reintento. |
+| Comparación de precios repetida | Extraída a la función privada `preciosEquivalentes`, que reutiliza `normalizarPrecio`. La confirmación y el reintento comparten la misma regla de equivalencia decimal. |
+| `agregarProductos` mezcla bloqueo, validación y escritura | Postergado para un refactor dedicado. Extraer la preparación de líneas exige cuidar el orden de las validaciones, los bloqueos y la reversión de la transacción. |
+| `confirmar-pedido.ts` toma `PoolConsultaPostgres` del módulo de catálogo | Postergado porque mover ese tipo también afecta al catálogo y a la app. Separarlo en otro cambio permite verificar esa compatibilidad por su cuenta. |
+
+Antes y después del segundo refactor pasaron los 79 tests sin omisiones. La API aprobó 68, incluidos 7 con PostgreSQL real, y la web aprobó 11. TypeScript pasó en ambos componentes en las dos verificaciones. El diff de código se limita a la función privada y sus dos usos. [Comparación de precios](../api/confirmar-pedido.ts#L66)

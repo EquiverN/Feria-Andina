@@ -63,6 +63,10 @@ function normalizarPrecio(precio: string): string {
   return `${entero.replace(/^0+(?=[0-9])/, "")}.${decimales.padEnd(2, "0")}`;
 }
 
+function preciosEquivalentes(precioRegistrado: string, precioEsperado: string): boolean {
+  return normalizarPrecio(precioRegistrado) === normalizarPrecio(precioEsperado);
+}
+
 async function insertarCabecera(
   cliente: ClienteTransaccion,
   compradorId: string,
@@ -120,7 +124,7 @@ function coincideConPedido(pedido: Pedido, solicitud: SolicitudPedido): boolean 
     const detalle = detalles.get(item.producto_id);
     return detalle !== undefined
       && detalle.cantidad === item.cantidad
-      && normalizarPrecio(detalle.precio_unitario) === normalizarPrecio(item.precio_unitario_esperado);
+      && preciosEquivalentes(detalle.precio_unitario, item.precio_unitario_esperado);
   });
 }
 
@@ -159,7 +163,7 @@ async function agregarProductos(
         stock_disponible: producto.stock_disponible,
       });
     }
-    if (normalizarPrecio(producto.precio) !== normalizarPrecio(item.precio_unitario_esperado)) {
+    if (!preciosEquivalentes(producto.precio, item.precio_unitario_esperado)) {
       throw new RechazoPedido(409, "PRECIO_MODIFICADO", "El precio de un producto cambió. Revisá el carrito.");
     }
     return { producto, cantidad: item.cantidad, stockRestante: saldo.stockRestante };
