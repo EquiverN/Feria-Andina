@@ -22,7 +22,7 @@ Los casos de esta tabla fueron aprobados para el Paso 1. Los resultados se obser
 
 También se comprobó que se aceptan una unidad y los precios esperados dentro del formato decimal del contrato. Se probaron el límite de `numeric(12,2)`, importes fuera de rango o con formato inválido y campos desconocidos como `comprador_id` y `stock_disponible`. [Tests unitarios](../api/pedidos.test.ts)
 
-## Casos postergados
+## Casos postergados en la etapa unitaria
 
 | Caso propuesto | Estado |
 | --- | --- |
@@ -124,7 +124,7 @@ Antes y después del cambio, Vitest aprobó 68 pruebas de API, incluidas 7 con P
 | Problema identificado | Decisión y motivo |
 | --- | --- |
 | Nombre impreciso de `leerPedido` | Renombrada a `leerPedidoPorCompradorYClave` en `f1c1026`. El nombre explicita los dos filtros de la consulta que resuelve el reintento. |
-| Comparación de precios repetida | Extraída a la función privada `preciosEquivalentes`, que reutiliza `normalizarPrecio`. La confirmación y el reintento comparten la misma regla de equivalencia decimal. |
+| Comparación de precios repetida | Extraída en `b6712e1` a la función privada `preciosEquivalentes`, que reutiliza `normalizarPrecio`. La confirmación y el reintento comparten la misma regla de equivalencia decimal. |
 | `agregarProductos` mezcla bloqueo, validación y escritura | Postergado para un refactor dedicado. Extraer la preparación de líneas exige cuidar el orden de las validaciones, los bloqueos y la reversión de la transacción. |
 | `confirmar-pedido.ts` toma `PoolConsultaPostgres` del módulo de catálogo | Postergado porque mover ese tipo también afecta al catálogo y a la app. Separarlo en otro cambio permite verificar esa compatibilidad por su cuenta. |
 
@@ -134,7 +134,7 @@ Antes y después del segundo refactor pasaron los 79 tests sin omisiones. La API
 
 La revisión se hizo sobre el diff original de `feature/catalogo-m3` (`222bc3a`) contra su base `main` (`e9031a9`), con el `AGENTS.md` de ese PR. [PR #1 de Feria Andina](https://github.com/EquiverN/Feria-Andina/pull/1)
 
-### Observaciones y veredictos
+### Observaciones de la IA y veredictos del autor
 
 1. **Correcto.** El total y los productos de la página pueden quedar desincronizados. El conteo y la selección se ejecutan en consultas separadas. Si otro proceso cambia el catálogo entre ambas, la respuesta puede incluir productos que el total todavía no cuenta. [api/get-productos.ts, líneas 119–130](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.ts#L119-L130)
 2. **Correcto.** Un error en la segunda página impide volver a la anterior. Cuando la carga queda en estado de error, ambos botones de paginación se deshabilitan. Si el error persiste, la navegación queda limitada a reintentar la página que falla. [web/src/catalogo/Catalogo.tsx, líneas 66–81](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/web/src/catalogo/Catalogo.tsx#L66-L81)
@@ -142,7 +142,7 @@ La revisión se hizo sobre el diff original de `feature/catalogo-m3` (`222bc3a`)
 4. **Correcto.** La web debería verificar que la página recibida coincida con la solicitada. Hoy valida que el número de página sea un entero positivo, por lo que puede mostrar productos de la página 1 bajo el rótulo de la página 2 si recibe una respuesta desfasada. [web/src/catalogo/catalogoSlice.ts, líneas 44–50](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/web/src/catalogo/catalogoSlice.ts#L44-L50) · [Consumo de la respuesta, líneas 76–79](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/web/src/catalogo/catalogoSlice.ts#L76-L79)
 5. **Correcto.** Las pruebas con un pool simulado verifican las consultas enviadas y las respuestas HTTP. Queda por comprobar en PostgreSQL real que esas consultas filtren por cooperativa y por producto activo, mantengan el orden y devuelvan las páginas esperadas. [api/get-productos.test.mjs, líneas 15–31](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.test.mjs#L15-L31)
 
-### Observación personal
+### Observación adicional de la revisión asistida
 
 El test de paginación inválida solo prueba `pagina=0`. Conviene agregar casos parametrizados con un negativo (`-1`), un decimal (`1.5`) y un valor de texto (`texto`). Cada caso debería devolver `400 DATOS_INVALIDOS` para `pagina` y verificar que no se hizo ninguna consulta a la base de datos. Esto ayuda a detectar regresiones en la validación. [api/get-productos.test.mjs, líneas 89–100](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.test.mjs#L89-L100)
 
@@ -187,3 +187,23 @@ La regresión usa Supertest, el pool del servidor y PostgreSQL 18.7 en un esquem
 | Suite completa · `npm.cmd test -- --reporter=verbose` | **81 aprobadas** sin omisiones. API aprobó 70, incluidas 8 con PostgreSQL real y el arranque por `npm start`. Web aprobó 11. |
 | Integración de pedidos con `statement_timeout=5000` en la conexión de prueba | **7 aprobadas**. Se comprobaron los datos persistidos, los descuentos de stock, la reversión, la disputa por la última unidad y el reintento idempotente. |
 | TypeScript | `npm.cmd run typecheck` pasó en API y web. La API también pasó `npm.cmd run typecheck -- --erasableSyntaxOnly`. |
+
+## Cierre del Módulo 4 · Verificación final
+
+El 4 de diciembre de 2026 revisé los siete commits de `feature/calidad-m4` desde la base del Módulo 3 (`222bc3a`) hasta `22309bb`. La verificación usa los requisitos de cierre indicados por el autor. La cobertura del Paso 1 corresponde a 79 pruebas y la del cierre a 81, con los mismos criterios de inclusión de fuentes. [Comparación y evidencia de cobertura](evidencias/cobertura-m4.md#medición-final)
+
+| Verificación | Resultado final |
+| --- | --- |
+| API | 70 pruebas aprobadas, incluidas las 7 pruebas de transacciones de pedidos y la regresión de tiempos de espera con PostgreSQL 18.7 real. |
+| Web | 11 pruebas aprobadas. Las suites sumaron 81 tests sin omisiones. |
+| Arranque | La prueba ejecutó `npm start` con Node 26.13.1 y obtuvo `401 AUTENTICACION_REQUERIDA` por HTTP al confirmar sin sesión. |
+| TypeScript | `npm.cmd run typecheck` pasó en API y web. La API también pasó con `--erasableSyntaxOnly`. |
+| Base local exclusiva | Después de las pruebas quedaron cero esquemas temporales del módulo, cero pedidos y cero productos en las tablas públicas de la base de pruebas. |
+| Dependencias | La repetición de `npm audit --json --package-lock-only` dio código `0` y cero vulnerabilidades conocidas tanto en API como en web. |
+| Secretos y Git | Revisión de 54 archivos rastreados o no ignorados y de 23 commits alcanzables desde las referencias y el reflog. No se encontraron archivos `.env` versionados ni credenciales reales en la revisión. Las coincidencias de texto eran versiones de paquetes o datos de idempotencia de ejemplo y de prueba. Se comprobó que la única imagen del historial coincide con la revisada en el diagnóstico anterior. Los reportes generados quedaron en carpetas ignoradas por Git. |
+
+### Limitaciones pendientes
+
+- **Autenticación de producción.** Falta conectar un proveedor real que valide el token, su vigencia y el rol y devuelva la identidad del comprador. `npm start` monta el catálogo y deja la confirmación de pedidos cerrada con `401`. Los casos exitosos usan una identidad inyectada por los tests. La migración de usuarios y el servicio transaccional ya existen. [Arranque](../api/servidor.ts) · [Contrato de autenticación de la ruta](../api/post-pedidos.ts#L12)
+- **Casos de pedidos.** Siguen postergadas las compras separadas para dos cooperativas y las compras simultáneas con stock suficiente. El caso de otra cooperativa ya se comprobó en PostgreSQL. La cooperativa inexistente, el producto inactivo y el cambio de precio se probaron con un pool simulado y quedan pendientes en PostgreSQL real. [Tests de ruta](../api/post-pedidos.test.mjs#L151) · [Integración real](../api/post-pedidos.postgres.test.mjs#L93)
+- **Cobertura y catálogo.** La web todavía tiene 0 % de líneas en la pantalla del catálogo y su estado Redux. Quedan pendientes las observaciones sobre consistencia de la paginación, recuperación ante errores y pruebas del catálogo contra PostgreSQL real, además del registro de errores en la API de catálogo. [Evidencia de cobertura](evidencias/cobertura-m4.md#medición-final) · [Revisión del PR](#paso-3--revisión-del-pr-del-módulo-3)
