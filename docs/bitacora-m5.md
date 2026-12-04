@@ -85,10 +85,38 @@ hasta que exista un lanzamiento. Los manifiestos conservan sus versiones.
 
 - Revisé el diff completo contra la base y los archivos nuevos. El inventario de Git excluye los archivos de entorno reales. El escaneo de patrones de secretos solo encontró los dos marcadores esperados de `.env.example`.
 
-## Evidencia pendiente en GitHub
+## Publicación y corridas de GitHub Actions
 
-| Evidencia | Estado |
-| --- | --- |
-| PR del Módulo 5 | Pendiente de publicación autorizada. |
-| Corrida roja de GitHub Actions | Pendiente de que exista una corrida real. |
-| Corrida verde de GitHub Actions | Pendiente de que exista una corrida real. |
+El 4 de diciembre de 2026 se autorizó publicar exclusivamente
+`feature/automatizacion-m5` y abrir un PR en borrador hacia `main`.
+Separé los commits iniciales en documentación del contrato y entorno, CI
+y preparación del PR. La descripción generada por la skill aclara que el
+diff del PR incluye los módulos 3 y 4 porque todavía no están integrados
+en `main`. Volví a revisar el árbol publicable y los nueve commits
+heredados. Los únicos resultados del escaneo de secretos fueron los
+marcadores de `.env.example` en el archivo de ejemplo de M5. Confirmé que
+el repositorio oficial sigue sin tags ni releases y conservé `0.1.1`
+como candidata de mantenimiento en `[Unreleased]`.
+
+| Evidencia | Commit | Resultado comprobado |
+| --- | --- | --- |
+| [PR #2 en borrador](https://github.com/EquiverN/Feria-Andina/pull/2) | — | `feature/automatizacion-m5` hacia `main`. |
+| [Corrida inicial](https://github.com/EquiverN/Feria-Andina/actions/runs/47409667332) | `426e123` | API y frontend en verde. GitHub Actions registró 70 tests de API y 11 de frontend. |
+| [Corrida roja](https://github.com/EquiverN/Feria-Andina/actions/runs/47409854963) | `dbf4725` | API pasó. Frontend pasó instalación y lint, y falló en el paso `npm test` con 1 prueba fallida y 10 aprobadas. |
+| [Corrida verde](https://github.com/EquiverN/Feria-Andina/actions/runs/47410047256) | `8bbc882` | Restaurada la expectativa original. Pasaron instalación, lint y tests en ambos jobs. API aprobó 70 tests, incluidas las 8 integraciones con PostgreSQL, y frontend aprobó 11. |
+
+Para la prueba controlada cambié únicamente la expectativa del caso
+«devuelve cero para un carrito vacío» en
+[`web/src/carrito/calcularTotal.test.ts`](../web/src/carrito/calcularTotal.test.ts).
+Sustituí `.toBe(0)` por `.toBe(1)` y confirmé en el runner el mensaje
+`AssertionError: expected +0 to be 1` y el código de salida 1.
+Después restauré el contenido exacto del test de la corrida inicial y
+publiqué la restauración en un commit separado. [Log del job que falló](https://github.com/EquiverN/Feria-Andina/actions/runs/47409854963/job/145310133891).
+
+La consulta de la rama `main` devolvió `protected: false` y los checks
+obligatorios deshabilitados. La consulta de reglas activas para la rama
+devolvió una lista vacía. Dejé intacta la configuración del repositorio.
+[Estado de main](https://api.github.com/repos/EquiverN/Feria-Andina/branches/main). [Reglas activas](https://api.github.com/repos/EquiverN/Feria-Andina/rules/branches/main).
+
+La verificación posterior a esta actualización queda visible en los
+[checks del PR #2](https://github.com/EquiverN/Feria-Andina/pull/2/checks).
