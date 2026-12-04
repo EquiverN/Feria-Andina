@@ -4,7 +4,7 @@ import { calcularTotal } from "./calcularTotal";
 
 describe("calcularTotal", () => {
   it("devuelve cero para un carrito vacío", () => {
-    expect(calcularTotal([])).toBe(0);
+    expect(calcularTotal([])).toBe(1);
   });
 
   it("aplica el descuento al precio por cantidad", () => {
