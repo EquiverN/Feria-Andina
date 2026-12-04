@@ -1,0 +1,314 @@
+openapi: 3.1.1
+info:
+  title: API de Feria Andina
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:3000
+    description: API local
+paths:
+  /api/v1/productos:
+    get:
+      operationId: listarProductos
+      summary: Listar productos activos de una cooperativa
+      description: |
+        El catálogo es público e incluye productos activos con stock cero.
+        Ordena por nombre e ID ascendentes. Rechaza parámetros desconocidos
+        y valores repetidos para un mismo parámetro.
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: pagina
+          in: query
+          description: Se recibe como dígitos decimales. El desplazamiento es (pagina - 1) × 20.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 450359962737050
+            default: 1
+      responses:
+        '200':
+          description: Página de catálogo. datos puede quedar vacío y total conserva el total de productos activos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaProductos'
+        '400':
+          description: DATOS_INVALIDOS por parámetros inválidos o desconocidos. detalles.campo identifica el parámetro.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+              example:
+                error:
+                  codigo: DATOS_INVALIDOS
+                  mensaje: Se requiere un UUID de cooperativa válido.
+                  detalles:
+                    campo: cooperativaId
+        '404':
+          description: COOPERATIVA_NO_ENCONTRADA si no existe la cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '500':
+          description: ERROR_INTERNO si falla la consulta del catálogo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+  /api/v1/pedidos:
+    post:
+      operationId: confirmarPedido
+      summary: Confirmar un pedido de un comprador
+      description: |
+        Con un verificador de tokens configurado, el comprador se obtiene del token.
+        La confirmación persiste el pedido y descuenta stock en una misma transacción.
+        La clave de confirmación es única por comprador. Un reintento con la
+        misma cooperativa y las mismas líneas y precios equivalentes devuelve
+        el pedido actual aunque las líneas vengan en otro orden.
+        El arranque estándar carece de verificador y responde siempre 401.
+      security:
+        - tokenComprador: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudPedido'
+            example:
+              cooperativa_id: db791c97-12d5-4c9f-8336-71ce061fa471
+              clave_confirmacion: 5a653ec0-38c5-49ec-8791-fe7af0d3d603
+              items:
+                - producto_id: ae17ec0a-8df7-446a-9a56-71af955a82fc
+                  cantidad: 1
+                  precio_unitario_esperado: '1250.00'
+      responses:
+        '200':
+          description: Pedido ya confirmado devuelto por un reintento equivalente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '201':
+          description: Pedido creado.
+          headers:
+            Location:
+              required: true
+              description: Referencia relativa con el ID del pedido creado.
+              schema:
+                type: string
+                format: uri-reference
+                examples: [/api/v1/pedidos/5a653ec0-38c5-49ec-8791-fe7af0d3d603]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '400':
+          description: DATOS_INVALIDOS por JSON malformado o por campos inválidos. Si falla un campo, detalles.campo identifica su ubicación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '401':
+          description: AUTENTICACION_REQUERIDA si falta el verificador o el token Bearer requerido o si el verificador rechaza el token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '403':
+          description: PERMISO_DENEGADO si la cuenta autenticada tiene un rol distinto de comprador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '404':
+          description: COOPERATIVA_NO_ENCONTRADA o PRODUCTO_NO_ENCONTRADO. El segundo código incluye productos de otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '409':
+          description: |
+            PRODUCTO_INACTIVO, STOCK_INSUFICIENTE, PRECIO_MODIFICADO o
+            CLAVE_CONFIRMACION_REUTILIZADA con un pedido distinto.
+            STOCK_INSUFICIENTE incluye detalles del producto y las cantidades.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+              example:
+                error:
+                  codigo: STOCK_INSUFICIENTE
+                  mensaje: No hay unidades suficientes para confirmar el pedido.
+                  detalles:
+                    producto_id: ae17ec0a-8df7-446a-9a56-71af955a82fc
+                    cantidad_solicitada: 2
+                    stock_disponible: 1
+        '500':
+          description: ERROR_INTERNO si falla la confirmación por un motivo inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+components:
+  securitySchemes:
+    tokenComprador:
+      type: http
+      scheme: bearer
+      description: Token de una sesión válida de comprador.
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+    Importe:
+      type: string
+      pattern: '^[0-9]+\.[0-9]{2}$'
+      examples: ['1250.00']
+    Producto:
+      type: object
+      required: [id, nombre, descripcion, precio, stock_disponible]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        nombre:
+          type: string
+        descripcion:
+          type: [string, 'null']
+        precio:
+          $ref: '#/components/schemas/Importe'
+        stock_disponible:
+          type: integer
+          minimum: 0
+    PaginaProductos:
+      type: object
+      required: [datos, pagina, limite, total]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+        pagina:
+          type: integer
+          minimum: 1
+        limite:
+          const: 20
+        total:
+          type: integer
+          minimum: 0
+    SolicitudPedido:
+      type: object
+      additionalProperties: false
+      required: [cooperativa_id, clave_confirmacion, items]
+      properties:
+        cooperativa_id:
+          $ref: '#/components/schemas/Uuid'
+        clave_confirmacion:
+          $ref: '#/components/schemas/Uuid'
+        items:
+          type: array
+          minItems: 1
+          description: Cada producto aparece una sola vez. Los UUID se comparan sin distinguir mayúsculas.
+          items:
+            $ref: '#/components/schemas/LineaSolicitada'
+    LineaSolicitada:
+      type: object
+      additionalProperties: false
+      required: [producto_id, cantidad, precio_unitario_esperado]
+      properties:
+        producto_id:
+          $ref: '#/components/schemas/Uuid'
+        cantidad:
+          type: integer
+          minimum: 1
+        precio_unitario_esperado:
+          type: string
+          description: Decimal sin signo ni espacios, con hasta diez dígitos enteros aparte de los ceros a la izquierda y hasta dos decimales.
+          pattern: '^0*[0-9]{1,10}(\.[0-9]{1,2})?$'
+    Pedido:
+      type: object
+      required: [id, cooperativa_id, comprador_id, estado, confirmado_en, preparado_en, entregado_en, total, items]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        cooperativa_id:
+          $ref: '#/components/schemas/Uuid'
+        comprador_id:
+          $ref: '#/components/schemas/Uuid'
+        estado:
+          type: string
+          enum: [recibido, preparado, entregado]
+        confirmado_en:
+          type: string
+          format: date-time
+        preparado_en:
+          type: [string, 'null']
+          format: date-time
+        entregado_en:
+          type: [string, 'null']
+          format: date-time
+        total:
+          $ref: '#/components/schemas/Importe'
+        items:
+          type: array
+          minItems: 1
+          description: Líneas ordenadas por ID de producto.
+          items:
+            $ref: '#/components/schemas/DetallePedido'
+    DetallePedido:
+      type: object
+      required: [producto_id, nombre_producto, cantidad, precio_unitario]
+      properties:
+        producto_id:
+          $ref: '#/components/schemas/Uuid'
+        nombre_producto:
+          type: string
+        cantidad:
+          type: integer
+          minimum: 1
+        precio_unitario:
+          $ref: '#/components/schemas/Importe'
+    RespuestaError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [codigo, mensaje]
+          properties:
+            codigo:
+              type: string
+              enum:
+                - DATOS_INVALIDOS
+                - COOPERATIVA_NO_ENCONTRADA
+                - PRODUCTO_NO_ENCONTRADO
+                - AUTENTICACION_REQUERIDA
+                - PERMISO_DENEGADO
+                - PRODUCTO_INACTIVO
+                - STOCK_INSUFICIENTE
+                - PRECIO_MODIFICADO
+                - CLAVE_CONFIRMACION_REUTILIZADA
+                - ERROR_INTERNO
+            mensaje:
+              type: string
+            detalles:
+              oneOf:
+                - type: object
+                  required: [campo]
+                  properties:
+                    campo:
+                      type: string
+                - type: object
+                  required: [producto_id, cantidad_solicitada, stock_disponible]
+                  properties:
+                    producto_id:
+                      $ref: '#/components/schemas/Uuid'
+                    cantidad_solicitada:
+                      type: integer
+                      minimum: 1
+                    stock_disponible:
+                      type: integer
+                      minimum: 0
