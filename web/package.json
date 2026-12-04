@@ -7,6 +7,7 @@
     "build": "vite build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "lint": "npm run typecheck -- --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
