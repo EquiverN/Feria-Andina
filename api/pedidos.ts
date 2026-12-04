@@ -4,7 +4,7 @@ interface ItemPedido {
   precio_unitario_esperado: string;
 }
 
-interface SolicitudPedido {
+export interface SolicitudPedido {
   cooperativa_id: string;
   clave_confirmacion: string;
   items: ItemPedido[];

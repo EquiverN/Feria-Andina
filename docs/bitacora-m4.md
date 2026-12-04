@@ -58,3 +58,57 @@ Cambié temporalmente `cantidad > stockDisponible` por `cantidad >= stockDisponi
 Vitest informó **2 fallidas y 32 aprobadas de 34**, con código de salida `1`. Restauré `api/pedidos.ts` y comprobé que su SHA-256 coincidía con el de antes de la prueba.
 
 Con la comparación correcta restaurada, volví a ejecutar las suites completas. Pasaron **42 pruebas de API y 11 de web**. `npm.cmd run typecheck` terminó sin errores en ambos componentes.
+
+## Integración con PostgreSQL real
+
+Preparé PostgreSQL 18.7 para Windows con el ZIP oficial de EDB y verifiqué su SHA-256 publicado. El servidor corre solo en `127.0.0.1:55432` desde `%LOCALAPPDATA%\FeriaAndina\postgres-m4`, sin servicio de Windows ni permisos de administrador. Creé la base exclusiva `feria_andina_m4_pruebas` y apliqué `001-catalogo.sql` y `002-pedidos.sql`. Confirmé las cinco tablas esperadas. [Binarios oficiales de EDB](https://www.enterprisedb.com/download-postgresql-binaries)
+
+Configuré `DATABASE_URL_PRUEBAS_PEDIDOS` en el proceso de PowerShell que inició Vitest. La contraseña está cifrada con DPAPI en la carpeta local, fuera del repositorio. `git check-ignore` confirmó que se excluyen `.env` y `.env.*` en la raíz, `api` y `web`. `.env.example` es la excepción de plantilla y no hay archivos `.env` versionados. La autenticación simulada se limita a la suite de pruebas.
+
+Supertest llamó a la aplicación Express y cada caso consultó las tablas de PostgreSQL para verificar los stocks, las cabeceras y los detalles. La suite aplicó las migraciones en un esquema propio y lo eliminó al terminar. La comprobación posterior encontró las cinco tablas migradas en `public`, cero pedidos, cero productos y cero esquemas temporales. [Suite de integración](../api/post-pedidos.postgres.test.mjs)
+
+| Caso | HTTP | Estado comprobado en PostgreSQL |
+| --- | --- | --- |
+| Pedido válido con Manta y Cesto | `201` con `Location` | Un pedido del comprador autenticado, dos detalles de una unidad y ambos stocks en cero. |
+| Cantidad cero | `400 DATOS_INVALIDOS` | Cero pedidos y detalles. Los tres stocks siguieron en uno. |
+| Producto de otra cooperativa | `404 PRODUCTO_NO_ENCONTRADO` | La cabecera se revirtió, sin detalles ni cambios de stock. |
+| Stock insuficiente en una de las líneas | `409 STOCK_INSUFICIENTE` | Cero pedidos y detalles. Los tres stocks siguieron en uno. |
+| Restricción forzada al descontar el segundo producto | `500 ERROR_INTERNO` | Se revirtieron el primer descuento, la cabecera y los detalles. |
+| Dos compras simultáneas por la última unidad | `201` y `409 STOCK_INSUFICIENTE` | Se observaron dos transacciones bloqueadas antes de liberar la fila. Quedaron un pedido, un detalle y stock cero para ese producto. |
+| Dos envíos simultáneos con la misma clave y reintento con cantidad distinta | `201` y `200` con el mismo pedido. El cambio dio `409 CLAVE_CONFIRMACION_REUTILIZADA`. | Un pedido, un detalle y un único descuento. |
+
+| Verificación | Resultado |
+| --- | --- |
+| Suite de integración ejecutada por separado | 7 aprobadas en PostgreSQL real. |
+| Suite completa de API | 68 aprobadas, incluidas las 7 de PostgreSQL real. |
+| Suite completa de web | 11 aprobadas. |
+| `npm.cmd run typecheck` en `api/` y `web/` | Ambos chequeos sin errores. |
+
+Para repetir la integración desde `api/` en este equipo, cargá la credencial cifrada y ejecutá Vitest en la misma sesión de PowerShell.
+
+```powershell
+$base = Join-Path $env:LOCALAPPDATA 'FeriaAndina\postgres-m4'
+$cifrada = (Get-Content -Raw -LiteralPath (Join-Path $base 'credencial.dpapi')).Trim()
+$credencial = [pscredential]::new('feria_m4', (ConvertTo-SecureString -String $cifrada))
+$env:DATABASE_URL_PRUEBAS_PEDIDOS = 'postgresql://feria_m4:' + [Uri]::EscapeDataString($credencial.GetNetworkCredential().Password) + '@127.0.0.1:55432/feria_andina_m4_pruebas'
+npm.cmd test -- post-pedidos.postgres.test.mjs --reporter=verbose
+```
+
+Si apagaste PostgreSQL, iniciá primero la instancia local desde esa misma sesión, con `$base` definido.
+
+```powershell
+& (Join-Path $base 'pgsql\bin\pg_ctl.exe') -D (Join-Path $base 'datos') -l (Join-Path $base 'postgres.log') -w start
+```
+
+## Cobertura del Paso 1
+
+API y web usaban Vitest `5.1.2`. Se agregó `@vitest/coverage-v8` `5.1.2` como única dependencia directa nueva de desarrollo en ambos componentes. El cálculo incluye las fuentes ejecutables de la API y de `web/src/`, también los módulos que los tests no importan.
+
+| Componente | Líneas | Funciones | Ramas | Sentencias |
+| --- | ---: | ---: | ---: | ---: |
+| API | 90,38 % (188/208) | 94,44 % (34/36) | 89,92 % (125/139) | 90,52 % (191/211) |
+| Web | 16,66 % (12/72) | 8,69 % (2/23) | 16,12 % (15/93) | 15,78 % (12/76) |
+
+Las corridas con cobertura aprobaron 68 pruebas en API, incluidas las 7 de PostgreSQL real, y 11 en web. No hubo omisiones y `npm.cmd run typecheck` terminó sin errores en los dos componentes.
+
+La API cubre la confirmación, el control de stock y las reversiones habituales. Quedan huecos en el arranque del servidor y en fallas excepcionales de la transacción. En web, el cálculo del carrito y la tarjeta alcanzaron cobertura completa, mientras que la carga, la paginación y el manejo de errores del catálogo todavía necesitan pruebas. [Evidencia por archivo y comandos](evidencias/cobertura-m4.md)
