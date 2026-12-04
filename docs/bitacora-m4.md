@@ -147,3 +147,11 @@ La revisión se hizo sobre el diff original de `feature/catalogo-m3` (`222bc3a`)
 El test de paginación inválida solo prueba `pagina=0`. Conviene agregar casos parametrizados con un negativo (`-1`), un decimal (`1.5`) y un valor de texto (`texto`). Cada caso debería devolver `400 DATOS_INVALIDOS` para `pagina` y verificar que no se hizo ninguna consulta a la base de datos. Esto ayuda a detectar regresiones en la validación. [api/get-productos.test.mjs, líneas 89–100](https://github.com/EquiverN/Feria-Andina/blob/222bc3adc6ade3eced494a32268f9182666b044b/api/get-productos.test.mjs#L89-L100)
 
 La observación se identificó durante la revisión asistida y fue validada por el autor del PR.
+
+## Paso 4 · Corrección del arranque de la API
+
+La prueba de regresión ejecuta `npm start` en un puerto de prueba y consulta la API por HTTP. Antes de la corrección falló con código de salida `1`. Node `26.13.1` informó `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` en el constructor de `RechazoPedido` (`api/confirmar-pedido.ts:52` en la versión anterior). `npm start` llama directamente a `node servidor.ts`, que solo elimina tipos y no transforma las propiedades declaradas como parámetros. [Prueba de arranque](../api/arranque.test.mjs)
+
+La corrección declara `estado`, `codigo` y `detalles` como campos y los asigna explícitamente después de `super(mensaje)`. La prueba aislada pasó con el mismo comando de arranque. La ruta de pedidos respondió `401 AUTENTICACION_REQUERIDA` sin sesión. [Constructor corregido](../api/confirmar-pedido.ts#L50)
+
+La suite completa aprobó 69 pruebas de API, incluidas 7 con PostgreSQL real y la nueva de arranque, y 11 de web. Pasaron las 79 pruebas existentes y la regresión nueva, sin omisiones. `npm.cmd run typecheck` pasó en API y web. La API también pasó el chequeo adicional con `--erasableSyntaxOnly`.

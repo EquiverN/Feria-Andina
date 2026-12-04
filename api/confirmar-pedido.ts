@@ -48,13 +48,20 @@ type CodigoRechazo =
   | "CLAVE_CONFIRMACION_REUTILIZADA";
 
 export class RechazoPedido extends Error {
+  readonly estado: 404 | 409;
+  readonly codigo: CodigoRechazo;
+  readonly detalles?: { producto_id: string; cantidad_solicitada: number; stock_disponible: number };
+
   constructor(
-    readonly estado: 404 | 409,
-    readonly codigo: CodigoRechazo,
+    estado: 404 | 409,
+    codigo: CodigoRechazo,
     mensaje: string,
-    readonly detalles?: { producto_id: string; cantidad_solicitada: number; stock_disponible: number },
+    detalles?: RechazoPedido["detalles"],
   ) {
     super(mensaje);
+    this.estado = estado;
+    this.codigo = codigo;
+    this.detalles = detalles;
   }
 }
 
