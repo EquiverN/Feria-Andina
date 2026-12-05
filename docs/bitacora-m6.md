@@ -57,8 +57,7 @@ actualizar los documentos, que aún describían el Módulo 5.
   19 pruebas, incluidas dos integraciones de interfaz con API simulada.
   El build de Vite terminó correctamente.
 - Redocly 2.87.0 validó el OpenAPI con el conjunto `spec` y actionlint
-  1.7.12 validó el workflow localmente. La corrida remota de M6 queda
-  pendiente de la publicación autorizada de la rama.
+  1.7.12 validó el workflow localmente.
 - Se ejecutó el recorrido de compra, gestión, ventas y aislamiento por
   HTTP contra la aplicación levantada desde la copia limpia. El control de
   Chrome se detuvo al no poder verificar la URL de la ventana en Windows.
@@ -83,4 +82,28 @@ stock, idempotencia y precisión de importes. También amplió las pruebas y
 actualizó la documentación a partir de verificaciones ejecutadas. Las
 imágenes ilustrativas de la demo se generaron con OpenAI y conservan
 metadatos C2PA. La aprobación final corresponde al desarrollador.
-La rama conserva los cambios locales para revisión.
+
+## Publicación y GitHub Actions
+
+El 4 de diciembre de 2026 se autorizó publicar la rama `feature/mvp-m6`.
+Se registraron el MVP existente y su documentación en dos commits. La
+revisión previa incluyó el árbol publicable y los 16 commits de la base
+del Módulo 5 que todavía faltan en `main`. El único archivo de entorno
+versionado es `.env.example`, con marcadores locales y una clave ficticia
+para la demo. El escaneo de los archivos publicables no detectó
+credenciales reales.
+
+- El PR #3 se abrió en borrador hacia `main`. El diff incluye los módulos
+  previos que siguen pendientes de integración.
+  [Repositorio](https://github.com/EquiverN/Feria-Andina).
+  [Rama](https://github.com/EquiverN/Feria-Andina/tree/feature/mvp-m6).
+  [PR #3](https://github.com/EquiverN/Feria-Andina/pull/3).
+- En la revisión de publicación pasaron ambos lint, las 20 pruebas de
+  frontend y su build. La API aprobó 74 pruebas locales al repetir la
+  suite con permiso para cerrar el proceso de arranque de Windows. Las
+  22 integraciones que requieren PostgreSQL se ejecutaron en CI.
+- La primera corrida remota, sobre `1ccd38f`, terminó en verde en ambos
+  jobs. Pasaron las 96 pruebas de API, incluidas las 22 integraciones
+  con PostgreSQL, y las 20 pruebas de frontend junto con el build.
+  [Corrida verde](https://github.com/EquiverN/Feria-Andina/actions/runs/47457783867).
+  [Checks del PR](https://github.com/EquiverN/Feria-Andina/pull/3/checks).
