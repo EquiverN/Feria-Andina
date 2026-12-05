@@ -64,12 +64,11 @@ paths:
       operationId: confirmarPedido
       summary: Confirmar un pedido de un comprador
       description: |
-        Con un verificador de tokens configurado, el comprador se obtiene del token.
+        El servidor obtiene al comprador de un token de sesión válido.
         La confirmación persiste el pedido y descuenta stock en una misma transacción.
         La clave de confirmación es única por comprador. Un reintento con la
         misma cooperativa y las mismas líneas y precios equivalentes devuelve
         el pedido actual aunque las líneas vengan en otro orden.
-        El arranque estándar carece de verificador y responde siempre 401.
       security:
         - tokenComprador: []
       requestBody:
@@ -113,7 +112,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RespuestaError'
         '401':
-          description: AUTENTICACION_REQUERIDA si falta el verificador o el token Bearer requerido o si el verificador rechaza el token.
+          description: AUTENTICACION_REQUERIDA si el token Bearer falta, se revocó o venció.
           content:
             application/json:
               schema:
@@ -153,13 +152,499 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RespuestaError'
+  /api/v1/cooperativas:
+    get:
+      operationId: listarCooperativas
+      summary: Listar las cooperativas del catálogo
+      responses:
+        '200':
+          description: Cooperativas disponibles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cooperativa'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/sesiones:
+    post:
+      operationId: iniciarSesion
+      summary: Iniciar sesión con email y contraseña
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credenciales'
+      responses:
+        '201':
+          description: Token opaco y cuenta. La sesión dura ocho horas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          description: CREDENCIALES_INVALIDAS si la cuenta o la contraseña son incorrectas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '429':
+          description: DEMASIADOS_INTENTOS. La respuesta incluye Retry-After en segundos.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 600
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/sesiones/actual:
+    get:
+      operationId: consultarSesion
+      summary: Consultar la cuenta de la sesión actual
+      security:
+        - tokenSesion: []
+      responses:
+        '200':
+          description: Cuenta autenticada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cuenta'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    delete:
+      operationId: cerrarSesion
+      summary: Revocar el token de la sesión actual
+      security:
+        - tokenSesion: []
+      responses:
+        '204':
+          description: Sesión revocada.
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/mis-pedidos:
+    get:
+      operationId: listarPedidosDeCuenta
+      summary: Listar los pedidos visibles para la cuenta
+      description: Los compradores ven sus pedidos. Las cooperativas ven los pedidos de su propia organización.
+      security:
+        - tokenSesion: []
+      responses:
+        '200':
+          description: Pedidos más recientes primero, con su total y líneas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PedidoListado'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/administracion/productos:
+    get:
+      operationId: listarProductosAdministrados
+      summary: Listar los productos de la cooperativa
+      security:
+        - tokenSesion: []
+      responses:
+        '200':
+          description: Productos propios, incluidas las bajas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductoAdministrado'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/RolCooperativa'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      operationId: crearProducto
+      summary: Publicar un producto en la cooperativa
+      security:
+        - tokenSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AltaProducto'
+      responses:
+        '201':
+          description: Producto activo creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoAdministrado'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/RolCooperativa'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/administracion/productos/{id}:
+    put:
+      operationId: actualizarProducto
+      summary: Actualizar un producto publicado
+      description: Enviá el stock observado en stock_anterior. El cambio solo se aplica si el stock sigue siendo ese.
+      security:
+        - tokenSesion: []
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EdicionProducto'
+      responses:
+        '200':
+          description: Producto actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoAdministrado'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/RolCooperativa'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '409':
+          description: STOCK_MODIFICADO cuando el stock indicado ya cambió.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    delete:
+      operationId: darDeBajaProducto
+      summary: Dar de baja un producto publicado
+      security:
+        - tokenSesion: []
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '204':
+          description: Baja lógica aplicada. Se conserva el historial.
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/RolCooperativa'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/administracion/pedidos/{id}/estado:
+    put:
+      operationId: actualizarEstadoPedido
+      summary: Avanzar el estado de un pedido propio
+      description: Las transiciones válidas son recibido → preparado y preparado → entregado.
+      security:
+        - tokenSesion: []
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+      responses:
+        '200':
+          description: Identificador y nuevo estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoActualizado'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/RolCooperativa'
+        '404':
+          description: PEDIDO_NO_ENCONTRADO si el pedido no existe o pertenece a otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '409':
+          description: TRANSICION_INVALIDA si el cambio no corresponde al estado actual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /api/v1/administracion/ventas:
+    get:
+      operationId: consultarVentas
+      summary: Consultar ventas por producto y por mes
+      description: Cuenta únicamente pedidos entregados. El año y mes usan la fecha de entrega en America/Argentina/Jujuy y se suman importes históricos por línea.
+      security:
+        - tokenSesion: []
+      parameters:
+        - $ref: '#/components/parameters/AnioVentas'
+      responses:
+        '200':
+          description: Agrupaciones de ventas propias. Los meses sin entregas se omiten.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ventas'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/RolCooperativa'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 components:
+  parameters:
+    IdRuta:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    AnioVentas:
+      name: anio
+      in: query
+      required: true
+      schema:
+        type: integer
+        minimum: 2000
+        maximum: 2100
+  responses:
+    DatosInvalidos:
+      description: DATOS_INVALIDOS por parámetros o cuerpo inválidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    SesionRequerida:
+      description: AUTENTICACION_REQUERIDA si el token falta, se revocó o venció.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    RolCooperativa:
+      description: PERMISO_DENEGADO si la sesión carece del rol cooperativa.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    ProductoNoEncontrado:
+      description: PRODUCTO_NO_ENCONTRADO si el producto falta, está inactivo o pertenece a otra cooperativa.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    ErrorInterno:
+      description: ERROR_INTERNO por una falla inesperada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
   securitySchemes:
     tokenComprador:
       type: http
       scheme: bearer
       description: Token de una sesión válida de comprador.
+    tokenSesion:
+      type: http
+      scheme: bearer
+      description: Token opaco de una sesión válida. Las rutas de administración requieren el rol cooperativa.
   schemas:
+    Cooperativa:
+      type: object
+      required: [id, nombre]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        nombre:
+          type: string
+    Credenciales:
+      type: object
+      additionalProperties: false
+      required: [email, clave]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        clave:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+    Cuenta:
+      type: object
+      required: [id, email, rol, cooperativa_id]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        email:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [comprador, cooperativa]
+        cooperativa_id:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+    Sesion:
+      type: object
+      required: [token, cuenta]
+      properties:
+        token:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        cuenta:
+          $ref: '#/components/schemas/Cuenta'
+    ProductoAdministrado:
+      allOf:
+        - $ref: '#/components/schemas/Producto'
+        - type: object
+          required: [activo]
+          properties:
+            activo:
+              type: boolean
+    AltaProducto:
+      type: object
+      additionalProperties: false
+      required: [nombre, descripcion, precio, stock_disponible]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descripcion:
+          type: string
+          maxLength: 1000
+        precio:
+          type: string
+          pattern: '^[0-9]{1,10}(\.[0-9]{1,2})?$'
+        stock_disponible:
+          $ref: '#/components/schemas/Stock'
+    EdicionProducto:
+      type: object
+      additionalProperties: false
+      required: [nombre, descripcion, precio, stock_disponible, stock_anterior]
+      properties:
+        nombre:
+          $ref: '#/components/schemas/AltaProducto/properties/nombre'
+        descripcion:
+          $ref: '#/components/schemas/AltaProducto/properties/descripcion'
+        precio:
+          $ref: '#/components/schemas/AltaProducto/properties/precio'
+        stock_disponible:
+          $ref: '#/components/schemas/Stock'
+        stock_anterior:
+          $ref: '#/components/schemas/Stock'
+    Stock:
+      type: integer
+      minimum: 0
+      maximum: 2147483647
+    PedidoListado:
+      type: object
+      required: [id, cooperativa_id, cooperativa, estado, confirmado_en, total, items]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        cooperativa_id:
+          $ref: '#/components/schemas/Uuid'
+        cooperativa:
+          type: string
+        estado:
+          $ref: '#/components/schemas/Pedido/properties/estado'
+        confirmado_en:
+          $ref: '#/components/schemas/Pedido/properties/confirmado_en'
+        total:
+          $ref: '#/components/schemas/Importe'
+        items:
+          $ref: '#/components/schemas/Pedido/properties/items'
+    CambioEstado:
+      type: object
+      additionalProperties: false
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [preparado, entregado]
+    EstadoActualizado:
+      type: object
+      required: [id, estado]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        estado:
+          $ref: '#/components/schemas/CambioEstado/properties/estado'
+    UnidadesVendidas:
+      type: string
+      pattern: '^[0-9]+$'
+      description: Cantidad entera en decimal para conservar la precisión.
+    Ventas:
+      type: object
+      required: [anio, porProducto, porMes]
+      properties:
+        anio:
+          type: integer
+        porProducto:
+          type: array
+          items:
+            type: object
+            required: [producto_id, nombre, unidades, total]
+            properties:
+              producto_id:
+                $ref: '#/components/schemas/Uuid'
+              nombre:
+                type: string
+              unidades:
+                $ref: '#/components/schemas/UnidadesVendidas'
+              total:
+                $ref: '#/components/schemas/Importe'
+        porMes:
+          type: array
+          items:
+            type: object
+            required: [mes, unidades, total]
+            properties:
+              mes:
+                type: integer
+                minimum: 1
+                maximum: 12
+              unidades:
+                $ref: '#/components/schemas/UnidadesVendidas'
+              total:
+                $ref: '#/components/schemas/Importe'
     Uuid:
       type: string
       format: uuid
@@ -286,7 +771,12 @@ components:
                 - COOPERATIVA_NO_ENCONTRADA
                 - PRODUCTO_NO_ENCONTRADO
                 - AUTENTICACION_REQUERIDA
+                - CREDENCIALES_INVALIDAS
+                - DEMASIADOS_INTENTOS
                 - PERMISO_DENEGADO
+                - PEDIDO_NO_ENCONTRADO
+                - STOCK_MODIFICADO
+                - TRANSICION_INVALIDA
                 - PRODUCTO_INACTIVO
                 - STOCK_INSUFICIENTE
                 - PRECIO_MODIFICADO
