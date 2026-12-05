@@ -1,0 +1,30 @@
+{
+  "name": "feria-andina-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "start": "node servidor.ts",
+    "demo": "node preparar-demo.ts",
+    "test": "vitest run --globals",
+    "test:completo": "node -e \"if (!process.env.DATABASE_URL_PRUEBAS_PEDIDOS?.trim()) { console.error('Definí DATABASE_URL_PRUEBAS_PEDIDOS para ejecutar las integraciones de PostgreSQL.'); process.exit(1); }\" && npm test",
+    "lint": "npm run typecheck -- --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "supertest": "7.3.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
