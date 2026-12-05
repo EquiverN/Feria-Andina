@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from "../hooks";
 import { cargarCatalogo } from "./catalogoSlice";
 import { TarjetaProducto } from "./TarjetaProducto";
 import estilos from "./Catalogo.module.css";
+import { agregar } from "../compraSlice";
 
 interface CatalogoProps {
   cooperativaId: string;
@@ -11,6 +12,8 @@ interface CatalogoProps {
 export function Catalogo({ cooperativaId }: CatalogoProps) {
   const dispatch = useAppDispatch();
   const catalogo = useAppSelector((estado) => estado.catalogo);
+  const compra = useAppSelector((estado) => estado.compra);
+  const [aviso, avisar] = useState("");
   const [seleccion, seleccionarPagina] = useState({ cooperativaId, pagina: 1 });
   const [intento, actualizarIntento] = useState(0);
   const pagina = seleccion.cooperativaId === cooperativaId ? seleccion.pagina : 1;
@@ -29,6 +32,7 @@ export function Catalogo({ cooperativaId }: CatalogoProps) {
 
   return (
     <>
+      <p role="status" className="aviso-catalogo">{aviso}</p>
       {(estado === "inicial" || estado === "cargando") && (
         <p role="status" className={estilos.estado}>Cargando productos…</p>
       )}
@@ -51,7 +55,11 @@ export function Catalogo({ cooperativaId }: CatalogoProps) {
             <ul className={estilos.productos}>
               {respuesta.datos.map((producto) => (
                 <li key={producto.id}>
-                  <TarjetaProducto producto={producto} />
+                  <TarjetaProducto producto={producto} agotadoEnCarrito={(compra.lineas.find((linea) => linea.producto.id === producto.id)?.cantidad ?? 0) >= producto.stock_disponible} onAgregar={() => {
+                    if (compra.cooperativaId && compra.cooperativaId !== cooperativaId) { avisar("Tu carrito tiene productos de otra cooperativa. Confirmá ese pedido o vacialo antes de cambiar."); return; }
+                    dispatch(agregar({ producto, cooperativaId, clave: crypto.randomUUID() }));
+                    avisar(producto.nombre + " se agregó al carrito.");
+                  }} />
                 </li>
               ))}
             </ul>

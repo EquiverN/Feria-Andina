@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { crearAplicacion } from "./app.ts";
+import { crearAutenticacion } from "./autenticacion.ts";
 
 function leerTiempoDeEspera(nombre: string, predeterminado: number): number {
   const valor = process.env[nombre];
@@ -24,7 +25,8 @@ pool.on("error", () => {
 });
 
 const puerto = Number(process.env.PORT ?? "3000");
-const servidor = crearAplicacion(pool).listen(puerto, "127.0.0.1");
+const autenticacion = crearAutenticacion(pool);
+const servidor = crearAplicacion(pool, { pool, verificarToken: autenticacion.verificarToken }, autenticacion).listen(puerto, "127.0.0.1");
 
 servidor.once("listening", () => {
   console.info(`API de Feria Andina en http://127.0.0.1:${puerto}`);

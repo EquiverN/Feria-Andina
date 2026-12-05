@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node servidor.ts",
+    "demo": "node preparar-demo.ts",
     "test": "vitest run --globals",
     "test:completo": "node -e \"if (!process.env.DATABASE_URL_PRUEBAS_PEDIDOS?.trim()) { console.error('Definí DATABASE_URL_PRUEBAS_PEDIDOS para ejecutar las integraciones de PostgreSQL.'); process.exit(1); }\" && npm test",
     "lint": "npm run typecheck -- --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch",
