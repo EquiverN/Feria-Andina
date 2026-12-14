@@ -80,7 +80,7 @@ export function Catalogo({ cooperativaId }: CatalogoProps) {
           >
             Anterior
           </button>
-          <span>Página {pagina}</span>
+          <span>Página {pagina} de {cantidadPaginas}</span>
           <button
             type="button"
             disabled={estado !== "exito" || pagina >= cantidadPaginas}
