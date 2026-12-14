@@ -29,6 +29,68 @@ function ingresar(email: string) {
   fireEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 }
 
+function montarCatalogo(total: number) {
+  const otraCooperativa = { id: "otra", nombre: "Otra cooperativa" };
+  vi.stubGlobal("fetch", vi.fn(async (ruta: string) => {
+    const url = new URL(ruta, window.location.origin);
+    if (url.pathname.endsWith("/cooperativas")) return Response.json([cooperativa, otraCooperativa]);
+    if (!url.pathname.endsWith("/productos")) throw new Error("Llamada imprevista " + ruta);
+
+    const cantidad = url.searchParams.get("cooperativaId") === otraCooperativa.id ? 41 : total;
+    const pagina = Number(url.searchParams.get("pagina"));
+    const limite = 20;
+    const productos = Array.from({ length: cantidad }, (_, indice) => ({
+      ...producto, id: String(indice + 1), nombre: `Producto ${indice + 1}`,
+    }));
+    const datos = productos.slice((pagina - 1) * limite, pagina * limite);
+    return Response.json({ datos, total: cantidad, pagina, limite });
+  }));
+  montar("#catalogo");
+}
+
+describe("paginación del catálogo", () => {
+  it("muestra la página y el total al navegar y conserva los límites durante la carga", async () => {
+    montarCatalogo(21);
+    await screen.findByText("Página 1 de 2");
+    const anterior = screen.getByRole("button", { name: "Anterior" });
+    const siguiente = screen.getByRole("button", { name: "Siguiente" });
+    expect(anterior.hasAttribute("disabled")).toBe(true);
+    expect(siguiente.hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(siguiente);
+    expect(screen.getByText("Cargando productos…")).toBeTruthy();
+    expect(anterior.hasAttribute("disabled")).toBe(true);
+    expect(siguiente.hasAttribute("disabled")).toBe(true);
+    await screen.findByRole("heading", { name: "Producto 21" });
+    expect(screen.getByText("Página 2 de 2")).toBeTruthy();
+    expect(anterior.hasAttribute("disabled")).toBe(false);
+    expect(siguiente.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(anterior);
+    expect(anterior.hasAttribute("disabled")).toBe(true);
+    expect(siguiente.hasAttribute("disabled")).toBe(true);
+    await screen.findByRole("heading", { name: "Producto 1" });
+    expect(screen.getByText("Página 1 de 2")).toBeTruthy();
+  });
+
+  it("muestra la primera página y el total de la cooperativa seleccionada", async () => {
+    montarCatalogo(21);
+    fireEvent.click(await screen.findByRole("button", { name: "Siguiente" }));
+    await screen.findByRole("heading", { name: "Producto 21" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Cooperativa" }), { target: { value: "otra" } });
+    expect(await screen.findByText("Página 1 de 3")).toBeTruthy();
+  });
+
+  it.each([
+    [0, "Todavía no hay productos publicados."],
+    [20, "20 productos"],
+  ] as const)("oculta la paginación en la primera página con %i productos", async (total, texto) => {
+    montarCatalogo(total);
+    await screen.findByText(texto);
+    expect(screen.queryByRole("navigation", { name: "Paginación del catálogo" })).toBeNull();
+  });
+});
+
 describe("recorridos de la aplicación React", () => {
   it("permite saltar al contenido sin cambiar la ruta", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([cooperativa])));
