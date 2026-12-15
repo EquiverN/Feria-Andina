@@ -1,0 +1,52 @@
+.resumen {
+  color: #435447;
+  margin: 0 0 1.25rem;
+}
+
+.productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estado {
+  margin: 0;
+  color: #435447;
+}
+
+.estado p {
+  margin: 0 0 0.75rem;
+}
+
+.estado button,
+.paginacion button {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #496351;
+  border-radius: 0.35rem;
+  color: #294534;
+  background: #fffdf8;
+  font: inherit;
+  cursor: pointer;
+}
+
+.estado button:focus-visible,
+.paginacion button:focus-visible {
+  outline: 2px solid #496351;
+  outline-offset: 3px;
+}
+
+.paginacion button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
