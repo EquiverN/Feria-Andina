@@ -1,7 +1,24 @@
 import { Pool } from "pg";
 import { crearAplicacion } from "./app.ts";
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+function leerTiempoDeEspera(nombre: string, predeterminado: number): number {
+  const valor = process.env[nombre];
+  if (valor === undefined) {
+    return predeterminado;
+  }
+
+  const milisegundos = Number(valor);
+  if (!/^[0-9]+$/.test(valor) || milisegundos < 1 || milisegundos > 2_147_483_647) {
+    throw new Error(nombre + " debe ser un entero entre 1 y 2147483647 milisegundos.");
+  }
+  return milisegundos;
+}
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: leerTiempoDeEspera("PG_CONNECTION_TIMEOUT_MS", 2000),
+  statement_timeout: leerTiempoDeEspera("PG_STATEMENT_TIMEOUT_MS", 5000),
+});
 pool.on("error", () => {
   console.error("Se interrumpió una conexión con PostgreSQL.");
 });

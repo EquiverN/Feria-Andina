@@ -1,0 +1,7 @@
+{
+  "name": "feria-andina",
+  "private": true,
+  "scripts": {
+    "check": "npm --prefix api run lint && npm --prefix api run test:completo && npm --prefix web run lint && npm --prefix web test"
+  }
+}
