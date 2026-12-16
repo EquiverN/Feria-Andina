@@ -3,6 +3,8 @@
 MVP de comercio para las cooperativas de la Quebrada y la Puna. El frontend
 usa React, Redux Toolkit y Vite. La API usa Express, TypeScript y PostgreSQL.
 
+[Recorrido del AI Developer Accelerator: 12 módulos y defensa frontend](docs/recorrido-ai-developer-accelerator.md)
+
 ## Instalación
 
 Necesitás Node.js 26, npm y una instancia local de PostgreSQL con `createdb`
