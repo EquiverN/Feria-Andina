@@ -4,7 +4,8 @@
   box-sizing: border-box;
   height: 100%;
   min-height: 10rem;
-  padding: 1.25rem;
+  padding: 0;
+  overflow: hidden;
   background: #fffdf8;
   border: 1px solid #e0d7c4;
   border-radius: 0.65rem;

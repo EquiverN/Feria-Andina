@@ -1,4 +1,5 @@
 # Variables de entorno y credenciales
+.local/
 .env
 .env.*
 !.env.example
