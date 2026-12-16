@@ -1,26 +1,23 @@
-# Guion definitivo de defensa · M12
+# Defensa individual · Feria Andina
 
-## Apertura
+Reconstrucción para consulta basada en la [presentación corregida](Feria_Andina_Defensa_Final_Corregida.pptx) y los pasos de la demo. No es una transcripción ni se recuperó un guion literal definitivo.
 
-Presento Feria Andina desde mi rol de Frontend Developer. Es un MVP de comercio para cooperativas de la Quebrada y la Puna, con catálogo, compra y gestión de pedidos.
+## 1. Pitch
 
-## Bloque 1 · Contexto
+¿Cómo puede una cooperativa mostrar sus productos y organizar sus pedidos más allá de la feria presencial? Con mi equipo construimos Feria Andina. Como Frontend Developer participé en el catálogo, los pedidos y las pruebas. El MVP del equipo pasó 116 pruebas en CI.
 
-El producto busca que las cooperativas publiquen sus productos y que los compradores puedan explorarlos y realizar una compra.
+## 2. Demo
 
-## Bloque 2 · Rol
+En Manos de la Quebrada comparo un producto disponible con uno agotado. Avanzo hasta la tercera página, agrego Quinua de la Puna y cambio la cantidad a dos. La bolsa muestra ARS 13.000. Confirmo la compra y compruebo el resultado en Mis pedidos.
 
-Mi aporte se concentra en la interfaz: catálogo, tarjetas de disponibilidad, paginación, bolsa, confirmación y estados visibles del recorrido.
+## 3. Decisión técnica
 
-## Bloque 3 · Demo
+«Página 1» no me dice cuánto falta. Para mostrar «Página 1 de 3» aprovechamos el total que ya usaba Siguiente. Decidí limitar el cambio al indicador y sus pruebas. No hizo falta modificar la API ni la base.
 
-Muestro un producto disponible y uno agotado, recorro tres páginas, comparo el estado de los botones, agrego un producto a la bolsa, inicio sesión, confirmo y consulto el pedido.
+## 4. IA con evidencia
 
-## Bloque 4 · Decisión y calidad
+ChatGPT ayudó a plantear la propuesta. Codex precisó casos límite, implementó el cambio y ejecutó las pruebas. Las 24 de frontend incluyen cuatro nuevas. En el carrito, en cambio, la primera solución admitía descuentos mayores al 100 %. Corregimos la validación y ampliamos los casos de tres a nueve.
 
-La decisión técnica fue mostrar «Página X de Y» reutilizando el total ya calculado. La preparación registró 24 pruebas de frontend, lint, typecheck y build aprobados, además de verificaciones manuales. También explico los límites conocidos.
+## 5. Aprendizajes
 
-## Bloque 5 · Cierre
-
-La IA ayudó como herramienta de apoyo, pero las decisiones y la validación fueron humanas. La exposición se realizó exitosamente. La calificación y el certificado siguen pendientes.
-
+Aprendí a organizar el trabajo con el equipo y a comprobar lo que propone la IA. Quiero ganar autonomía al programar y mejorar la experiencia en celulares.

@@ -1,15 +1,21 @@
-# Guion del pitch · M12
+# Pitch · Feria Andina
 
-## Enlace al video
+[Video pitch](https://drive.google.com/file/d/1IqU1J0O9AGajGyDyFHedHzChItu2kSVY/view?usp=drive_link) · [Fuente: M8](../../bitacora-m8.md). No es una transcripción del video.
 
-[Video pitch en Google Drive](https://drive.google.com/file/d/1IqU1J0O9AGajGyDyFHedHzChIt2u2kSVY/view?usp=drive_link)
+Versión final propuesta, proporcionada por el desarrollador y preparada con asistencia de ChatGPT:
 
-## Texto de trabajo
+¿Y si una cooperativa de la Quebrada pudiera vender sus productos a todo el país sin depender de una feria?
 
-Soy Frontend Developer en Feria Andina, un MVP de comercio para cooperativas de la Quebrada y la Puna. Mi trabajo se enfocó en que la experiencia de catálogo y compra fuera clara: disponibilidad, paginación, bolsa, confirmación y pedidos.
+Muchas cooperativas artesanales necesitan mejorar la forma en que muestran sus productos y organizan sus pedidos.
 
-Una decisión concreta fue mostrar «Página X de Y» reutilizando el total que el catálogo ya calculaba. La mejora mantiene acotado el alcance y se respaldó con pruebas automatizadas y verificación visual.
+Por eso, con mi equipo construimos Feria Andina, una plataforma que conecta productores artesanales con compradores.
 
-Trabajé con React, TypeScript, Redux Toolkit y Vite, junto con una API en Node.js, Express y PostgreSQL. Usé ChatGPT y Codex como apoyo, revisando sus propuestas y manteniendo la responsabilidad sobre las decisiones y la evidencia.
+Yo participé en el desarrollo del catálogo, la gestión de pedidos y las pruebas del sistema, utilizando inteligencia artificial como herramienta de apoyo.
 
-La exposición individual fue realizada exitosamente. La calificación oficial y el certificado quedan pendientes.
+Logramos superar satisfactoriamente 116 pruebas automatizadas para comprobar el funcionamiento de nuestra plataforma y reducir el riesgo de errores.
+
+Este proyecto me permitió fortalecer mis habilidades de programación, resolución de problemas y trabajo en equipo.
+
+Hoy busco una oportunidad para seguir creciendo como desarrollador y construir soluciones tecnológicas que resuelvan problemas reales.
+
+¿Podemos conversar?

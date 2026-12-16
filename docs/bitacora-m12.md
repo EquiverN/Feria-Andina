@@ -25,11 +25,13 @@ La demo local partió del commit `368331c5c1b2674e482178d6381bda9a105e8e82` de `
 
 ## Cinco bloques de la defensa
 
-1. **Contexto y problema.** Feria Andina es un MVP de comercio para cooperativas de la Quebrada y la Puna. Se presenta la necesidad de publicar productos y facilitar el recorrido de compra.
-2. **Rol y aporte frontend.** Se explica la responsabilidad sobre la interfaz, la experiencia de navegación y la comunicación visual de disponibilidad, paginación y estados.
-3. **Recorrido funcional.** Se muestra el catálogo, la diferencia entre un producto disponible y uno agotado, el avance por páginas, la bolsa y la confirmación del pedido.
-4. **Decisión técnica y calidad.** Se explica el indicador «Página X de Y», las pruebas automatizadas, la verificación visual y los límites que permanecen documentados.
-5. **Aprendizaje y proyección profesional.** Se diferencia el trabajo individual, el resultado del equipo y la asistencia de ChatGPT/Codex, y se cierra con el pitch y los próximos pendientes formales.
+Según la [presentación](evidencias/m12/Feria_Andina_Defensa_Final_Corregida.pptx) y el [guion reconstruido](evidencias/m12/guion-defensa.md):
+
+1. **Pitch:** problema de las cooperativas, solución, rol frontend y resultado colectivo.
+2. **Demo:** catálogo, bolsa, confirmación y consulta del pedido.
+3. **Decisión técnica:** mostrar el total de páginas sin ampliar el contrato.
+4. **IA con evidencia:** casos límite de navegación y corrección de descuentos.
+5. **Aprendizajes:** organización, autonomía y experiencia móvil.
 
 ## Decisión técnica: indicador de paginación
 
@@ -49,7 +51,7 @@ La IA fue utilizada como apoyo revisable. No se presentan sugerencias generadas 
 
 **Acierto:** ayudó a convertir una necesidad ambigua —conocer cuántas páginas quedan— en criterios reproducibles: 21 productos para dos páginas, cambio de cooperativa, estados de los botones y catálogos vacíos o de una sola página.
 
-**Error o límite:** la asistencia no sustituyó la validación del comportamiento real. La preparación detectó que el regreso a una cooperativa conserva la página previa y que no se había validado móvil ni ejecutado nuevamente la suite de API. Por eso esos puntos se registran como límites, no como funcionalidades resueltas.
+**Error:** las propuestas iniciales de [M1](comparativa-m1.md) no rechazaban descuentos superiores al 100 %. Se [corrigió la validación](https://github.com/EquiverN/Feria-Andina/commit/634112f9891a25b8c18274555aeeffa6952f0cd1) y la suite del carrito pasó de tres a nueve casos. El comportamiento al volver a una cooperativa es una observación separada, no un error atribuido a la IA.
 
 ## Resultados de pruebas automatizadas
 
@@ -72,4 +74,4 @@ La defensa permitió presentar Feria Andina como una experiencia profesional con
 - Calificación oficial: **pendiente**.
 - Certificado del programa: **pendiente**.
 - Pull requests históricos: conservados sin merge.
-- PR de este cierre: se abrirá en borrador hacia `feature/empleabilidad-m11`.
+- [Evidencias y procedencia](evidencias/m12/README.md) · [Perfiles y materiales](enlaces-profesionales.md) · [Recorrido completo](recorrido-ai-developer-accelerator.md)

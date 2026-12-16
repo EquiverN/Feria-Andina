@@ -1,6 +1,6 @@
 # Preguntas y respuestas de preparación · M12
 
-Estas respuestas sintetizan la preparación de la defensa a partir de las evidencias disponibles. No se presentan como feedback de compañeros ni como evaluación oficial.
+Preguntas reconstruidas para practicar. Estas respuestas sintetizan la preparación de la defensa a partir de las evidencias disponibles. No se presentan como feedback de compañeros ni como evaluación oficial.
 
 ## ¿Cuál fue tu rol?
 
